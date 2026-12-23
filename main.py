@@ -1,5 +1,6 @@
 """make.fun one-line entry: the elevator's excuse for stopping between floors."""
 
+import sys
 from pathlib import Path
 
 BOUNTY_SLUG = "u-zbgdsb-the-funniest-one-line-excuse-your-elevator-bca57d83"
@@ -18,17 +19,24 @@ def get_excuse() -> str:
     return EXCUSE_LINE
 
 
-def write_entry(output_path: Path = OUTPUT_PATH) -> Path:
-    """Write the excuse line to output/entry.txt and return the path."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(get_excuse() + "\n", encoding="utf-8", newline="\n")
-    return output_path
+def write_entry(output_path: Path = OUTPUT_PATH) -> bool:
+    """Try to write the excuse line to output/entry.txt.
+
+    Returns True when the file was written, False when it was not writable.
+    Never raises, so printing the line does not depend on the disk.
+    """
+    try:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(get_excuse() + "\n", encoding="utf-8", newline="\n")
+        return True
+    except OSError as exc:
+        print(f"warning: could not write {output_path}: {exc}", file=sys.stderr)
+        return False
 
 
 def main() -> None:
-    """Print the entry line to stdout and write it to output/entry.txt."""
-    line = get_excuse()
-    print(line)
+    """Always print the entry line, then try to write output/entry.txt."""
+    print(get_excuse())
     write_entry()
 
 
