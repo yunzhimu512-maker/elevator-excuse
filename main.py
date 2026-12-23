@@ -5,7 +5,13 @@ from pathlib import Path
 
 BOUNTY_SLUG = "u-zbgdsb-the-funniest-one-line-excuse-your-elevator-bca57d83"
 
-OUTPUT_PATH = Path(__file__).resolve().parent / "output" / "entry.txt"
+ROOT = Path(__file__).resolve().parent
+
+# Preferred targets inside output/, with a current-directory fallback for each.
+TARGETS = (
+    (ROOT / "output" / "entry.txt", Path.cwd() / "entry.txt"),
+    (ROOT / "output" / "output.txt", Path.cwd() / "output.txt"),
+)
 
 # The excuse is assembled from its two clauses so the wording can be edited in one place.
 SETUP_CLAUSE = "I stop between 4 and 5 because that's where the Wi-Fi from 4B still reaches"
@@ -19,11 +25,11 @@ def get_excuse() -> str:
     return EXCUSE_LINE
 
 
-def write_entry(output_path: Path = OUTPUT_PATH) -> bool:
-    """Try to write the excuse line to output/entry.txt.
+def write_line(output_path: Path) -> bool:
+    """Try to write the excuse line to output_path.
 
     Returns True when the file was written, False when it was not writable.
-    Never raises, so printing the line does not depend on the disk.
+    Never raises.
     """
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -34,10 +40,20 @@ def write_entry(output_path: Path = OUTPUT_PATH) -> bool:
         return False
 
 
+def write_with_fallback(primary: Path, fallback: Path) -> Path | None:
+    """Write to primary, or to fallback if primary fails. Returns the path written."""
+    if write_line(primary):
+        return primary
+    if write_line(fallback):
+        return fallback
+    return None
+
+
 def main() -> None:
-    """Always print the entry line, then try to write output/entry.txt."""
+    """Always print the entry line, then try to write both copies of it."""
     print(get_excuse())
-    write_entry()
+    for primary, fallback in TARGETS:
+        write_with_fallback(primary, fallback)
 
 
 if __name__ == "__main__":
